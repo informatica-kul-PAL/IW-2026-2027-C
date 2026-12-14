@@ -29,6 +29,3 @@ demos/compiler/ub2
 demos/compiler/ubsan
 demos/compiler/warnings
 demos/gdb/studenten
-
-# Oplossing
-oplossing/
