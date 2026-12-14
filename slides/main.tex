@@ -1,0 +1,1600 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------------- thema
+\usetheme[
+  progressbar=frametitle,
+  numbering=fraction,
+  sectionpage=progressbar,
+  block=fill
+]{metropolis}
+
+% Progress bar: protected against stale .nav/.aux files. Metropolis divides
+% the slide number by the total from the previous build; when that total
+% is 0 (after an aborted build) this gives "Arithmetic overflow" and
+% "Dimension too large" on every frame.
+\makeatletter
+\newcommand{\pal@progress}[2]{%
+  \ifnum0\inserttotalframenumber<1\relax
+    \setlength{#1}{0pt}%
+  \else\ifnum\insertframenumber>\inserttotalframenumber\relax
+    \setlength{#1}{#2}%
+  \else
+    \setlength{#1}{#2 * \ratio{\insertframenumber pt}{\inserttotalframenumber pt}}%
+  \fi\fi}
+\setbeamertemplate{progress bar in head/foot}{%
+  \nointerlineskip
+  \pal@progress{\metropolis@progressinheadfoot}{\paperwidth}%
+  \begin{beamercolorbox}[wd=\paperwidth]{progress bar in head/foot}
+    \begin{tikzpicture}
+      \fill[bg] (0,0) rectangle (\paperwidth, \metropolis@progressinheadfoot@linewidth);
+      \fill[fg] (0,0) rectangle (\metropolis@progressinheadfoot, \metropolis@progressinheadfoot@linewidth);
+    \end{tikzpicture}%
+  \end{beamercolorbox}
+}
+\setbeamertemplate{progress bar in section page}{%
+  \pal@progress{\metropolis@progressonsectionpage}{\textwidth}%
+  \begin{tikzpicture}
+    \fill[bg] (0,0) rectangle (\textwidth, \metropolis@progressonsectionpage@linewidth);
+    \fill[fg] (0,0) rectangle (\metropolis@progressonsectionpage, \metropolis@progressonsectionpage@linewidth);
+  \end{tikzpicture}%
+}
+\makeatother
+
+\usepackage[T1]{fontenc}
+\IfFileExists{dutch.ldf}{%
+  \usepackage[dutch]{babel}%
+  \AtBeginDocument{\shorthandoff{"}}
+}{}
+
+\IfFileExists{plex-sans.sty}{\usepackage[sfdefault]{plex-sans}}{}
+\IfFileExists{plex-mono.sty}{\usepackage[scale=0.95]{plex-mono}}{}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{array}
+
+\definecolor{kulblauw}{HTML}{1D8DB0}
+\definecolor{kuldonker}{HTML}{00407A}
+
+\setbeamercolor{frametitle}{bg=kuldonker, fg=white}
+\setbeamercolor{progress bar}{fg=kulblauw, bg=kulblauw!20}
+\setbeamercolor{alerted text}{fg=kulblauw}
+\setbeamercolor{standout}{bg=kuldonker, fg=white}
+\setbeamercolor{block title}{bg=kulblauw!20, fg=kuldonker}
+\setbeamercolor{block body}{bg=kulblauw!6}
+\setbeamercolor{block title alerted}{bg=orange!25, fg=black}
+\setbeamercolor{block body alerted}{bg=orange!8}
+
+% ---------------------------------------------------------------- code
+\definecolor{codebg}{HTML}{EEF4F8}
+\definecolor{codecomment}{HTML}{6A7A86}
+\definecolor{codestring}{HTML}{2E7D32}
+\definecolor{codetype}{HTML}{C2185B}   % int, char, size_t, ...
+\definecolor{codefunc}{HTML}{4A6FD1}   % printf, malloc, ...
+\definecolor{codeop}{HTML}{E5395C}     % -> == != && || ...
+\definecolor{codenum}{HTML}{D9730D}    % 3, 10, ...
+\definecolor{codekw}{HTML}{8E44AD}     % if, for, return, ...
+\definecolor{codepre}{HTML}{00838F}    % #include, #define, ...
+\definecolor{termbg}{HTML}{1E2A35}     % terminal
+\definecolor{termfg}{HTML}{E6EDF3}
+\definecolor{termdim}{HTML}{8FA3B5}
+
+\newcommand{\cop}[1]{{\color{codeop}#1}}
+\newcommand{\cnum}[1]{{\color{codenum}#1}}
+
+\lstdefinestyle{c}{
+  language=C,
+  sensitive=true,
+  % keywords
+  keywords={if,else,for,while,do,switch,case,default,break,continue,
+    return,goto,struct,union,enum,typedef,sizeof,static,const,extern,
+    volatile,register,inline,restrict},
+  keywordstyle=\color{codekw}\bfseries,
+  % types and constants
+  keywords=[2]{int,char,short,long,float,double,void,signed,unsigned,
+    bool,size_t,ssize_t,ptrdiff_t,FILE,
+    int8_t,int16_t,int32_t,int64_t,uint8_t,uint16_t,uint32_t,uint64_t,
+    NULL,true,false,EOF,EXIT_SUCCESS,EXIT_FAILURE,
+    point_t,lijn_t,node_t},
+  keywordstyle=[2]\color{codetype},
+  % standard library / user-defined functions
+  keywords=[3]{main,printf,scanf,fprintf,sprintf,snprintf,puts,putchar,
+    getchar,fgets,fputs,fopen,fclose,fread,fwrite,
+    malloc,calloc,realloc,free,exit,abs,atoi,
+    strlen,strcpy,strncpy,strcat,strncat,strcmp,strncmp,strchr,strstr,
+    strdup,memcpy,memmove,memset,memcmp,assert,
+    swap,kwadraat,maak_rij,push,free_list,last,sum,groet,teken,print_rij,
+    lijst_push,lijst_som,lijst_free},
+  keywordstyle=[3]\color{codefunc},
+  % preprocessor (#include, #define, ...)
+  moredelim=[l][\color{codepre}]{\#},
+  basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestring},
+  backgroundcolor=\color{codebg},
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true,
+  xleftmargin=6pt, xrightmargin=6pt,
+  framexleftmargin=6pt, framexrightmargin=6pt,
+  framextopmargin=3pt, framexbottommargin=3pt,
+  frame=single, rulecolor=\color{codebg},
+  aboveskip=5pt, belowskip=5pt,
+  escapeinside={<@}{@>},
+  % starred: no recoloring inside strings and comments
+  literate=*
+  {->}{{\cop{->}}}2
+  {==}{{\cop{==}}}2
+  {!=}{{\cop{!=}}}2
+  {<=}{{\cop{<=}}}2
+  {>=}{{\cop{>=}}}2
+  {&&}{{\cop{\&\&}}}2
+  {||}{{\cop{||}}}2
+  {++}{{\cop{++}}}2
+  {--}{{\cop{-{}-}}}2
+  {0}{{\cnum{0}}}1 {1}{{\cnum{1}}}1 {2}{{\cnum{2}}}1
+  {3}{{\cnum{3}}}1 {4}{{\cnum{4}}}1 {5}{{\cnum{5}}}1
+  {6}{{\cnum{6}}}1 {7}{{\cnum{7}}}1 {8}{{\cnum{8}}}1
+  {9}{{\cnum{9}}}1
+  {ë}{{\"e}}1 {é}{{\'e}}1 {è}{{\`e}}1,
+}
+\lstset{style=c}
+
+% Python, for the side-by-side comparisons
+\lstdefinestyle{py}{
+  language=Python,
+  keywords={if,else,for,while,in,return,def,import,from,None,True,False},
+  keywords=[2]{int,str,float,list},
+  keywords=[3]{print,len,append},
+  deletedelim=*[l]{\#},
+  morecomment=[l]{\#},
+  literate=*
+  {0}{{\cnum{0}}}1 {1}{{\cnum{1}}}1 {2}{{\cnum{2}}}1
+  {3}{{\cnum{3}}}1 {4}{{\cnum{4}}}1 {5}{{\cnum{5}}}1
+  {6}{{\cnum{6}}}1 {7}{{\cnum{7}}}1 {8}{{\cnum{8}}}1
+  {9}{{\cnum{9}}}1 {==}{{\cop{==}}}2,
+}
+
+% terminal: commands and real gcc / gdb / ASan output
+\lstdefinestyle{term}{
+  language={},
+  keywords={}, keywords=[2]{}, keywords=[3]{},
+  deletedelim=*[l]{\#},
+  morecomment=[l]{\#\ },
+  literate={},
+  basicstyle=\ttfamily\scriptsize\color{termfg},
+  commentstyle=\color{termdim}\itshape,
+  stringstyle={},
+  backgroundcolor=\color{termbg},
+  rulecolor=\color{termbg},
+}
+
+% inline code: plain text in dark blue
+\lstdefinestyle{cinline}{
+  basicstyle=\ttfamily\color{kuldonker},
+}
+\newcommand{\code}{\lstinline[style=cinline]}
+% code inside tables, tikz and macro arguments (where \code cannot go)
+\newcommand{\ct}[1]{\leavevmode{\ttfamily\color{kuldonker}#1}}
+
+% ---------------------------------------------------------------- tikz
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  cel/.style={draw=kuldonker, fill=kulblauw!12, minimum width=9mm,
+    minimum height=7mm, font=\ttfamily\footnotesize, inner sep=1pt},
+  stap/.style={draw=kuldonker, fill=kulblauw!15, rounded corners=3pt,
+    minimum height=8mm, inner xsep=5pt, font=\footnotesize, align=center},
+  bestand/.style={draw=kuldonker, fill=white, rounded corners=2pt,
+    minimum height=8mm, minimum width=13mm, font=\ttfamily\footnotesize},
+  pijl/.style={->, thick, kuldonker},
+  uitleg/.style={font=\scriptsize, text=kuldonker, align=left},
+}
+\renewcommand{\arraystretch}{1.2}
+
+% ---------------------------------------------------------------- titel
+\title{C: de basics}
+\subtitle{PAL Informatica --- IW}
+\author{Yarne Ramakers}
+\institute{KU Leuven}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}[standout]
+  Zijn er vragen vanuit de oefenzittingen?
+\end{frame}
+
+\begin{frame}{Inhoud}
+  \setbeamertemplate{section in toc}[sections numbered]
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+% ================================================================
+\section{Compiler vs.\ interpreter}
+% ================================================================
+
+\begin{frame}{Waarom C?}
+  \begin{itemize}
+    \item \alert{Low level} - controle over geheugen
+    \item \alert{Snel en voorspelbaar} - geen VM ertussen
+    \item \alert{Fundamenteel} - besturingssystemen, drivers, embedded systemen
+    \item \alert{Overal gebruikt} - de Python-interpreter (CPython), de Linux-kernel,
+          Git, SQLite, PostgreSQL, ...
+    \item Maar: \emph{with great power comes great responsibility}\\
+          {\small geen garbage collector, geen bounds checks, geen exceptions}
+  \end{itemize}
+  \vfill
+  \begin{block}{Linus Torvalds}
+    \small\itshape ``I have yet to see a language that comes even close to C, when it
+    comes to interacting with hardware.''
+  \end{block}
+\end{frame}
+
+\begin{frame}{Van source tot executable}
+  \centering
+  \begin{tikzpicture}[node distance=6mm and 5mm]
+    % gecompileerd
+    \node[font=\small\bfseries, text=kuldonker, anchor=east] (l1) at (0,0)
+      {Gecompileerd};
+    \node[bestand, right=5mm of l1] (c1) {main.c};
+    \node[stap, right=of c1] (c2) {compiler};
+    \node[bestand, right=of c2] (c3) {machinecode};
+    \node[stap, right=of c3, fill=kuldonker, text=white] (c4) {CPU};
+    \draw[pijl] (c1) -- (c2); \draw[pijl] (c2) -- (c3); \draw[pijl] (c3) -- (c4);
+    \node[uitleg, right=4mm of c4, align=left] {C, C++, Rust\\vooraf, \'e\'en keer};
+
+    % geinterpreteerd
+    \node[font=\small\bfseries, text=kuldonker, anchor=east] (l2) at (0,-1.65)
+      {Ge\"interpreteerd};
+    \node[bestand, right=5mm of l2] (p1) {main.py};
+    \node[stap, right=of p1] (p2) {compiler};
+    \node[bestand, right=of p2] (p3) {bytecode};
+    \node[stap, right=of p3] (p4) {interpreter (VM)};
+    \node[stap, right=of p4, fill=kuldonker, text=white] (p5) {CPU};
+    \draw[pijl] (p1) -- (p2); \draw[pijl] (p2) -- (p3);
+    \draw[pijl] (p3) -- (p4); \draw[pijl] (p4) -- (p5);
+    \node[uitleg, below=1.5mm of p4] {Python, Ruby: elke keer opnieuw};
+
+    % JIT
+    \node[font=\small\bfseries, text=kuldonker, anchor=east] (l3) at (0,-3.35)
+      {JIT (hybride)};
+    \node[bestand, right=5mm of l3] (j1) {bytecode};
+    \node[stap, right=of j1, align=center, text width=3.8cm] (j2)
+      {VM: hot code\\JIT-compileren};
+    \node[bestand, right=of j2] (j3) {machinecode};
+    \draw[pijl] (j1) -- (j2); \draw[pijl] (j2) -- (j3);
+    \node[uitleg, right=4mm of j3, align=left] {Java, C\#,\\JavaScript (V8)};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Wat betekent compileren in de praktijk?}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Voordelen}
+        \begin{itemize}
+          \item Native snelheid, geen VM nodig
+          \item Kleine runtime: \'e\'en uitvoerbaar bestand
+          \item Fouten vinden \alert{bij het compileren}
+          \item De compiler optimaliseert je code
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Nadelen}
+        \begin{itemize}
+          \item Na elke codechange opnieuw compileren
+          \item Binary werkt maar op \'e\'en platform (OS + ISA)
+          \item Fout bij uitvoeren = \ct{Segmentation fault}, geen nette traceback
+          \item De compiler gaat ervan uit dat je code geen
+                \emph{undefined behavior} bevat
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Statisch vs.\ dynamisch getypeerd}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Statisch} (C, C++, Rust, Java)
+\begin{lstlisting}
+int n = 5;
+n = "vijf";   // gcc klaagt meteen
+\end{lstlisting}
+      \begin{itemize}\small
+        \item Elke variabele heeft een vast type
+        \item Gecontroleerd \alert{voor} het programma compileert
+        \item In C schrijf je alle types expliciet
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Dynamisch} (Python, JavaScript, Ruby)
+\begin{lstlisting}[style=py]
+n = 5
+n = "vijf"    # mag gewoon
+n + 1         # TypeError, bij uitvoeren
+\end{lstlisting}
+      \begin{itemize}\small
+        \item Het type hangt aan de \emph{waarde}, niet aan de variabele
+        \item Flexibeler, minder boilerplate
+        \item Typefouten verschijnen pas bij uitvoeren, soms moeilijker te debuggen
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Compilatiestappen}
+  \centering
+  \begin{tikzpicture}[node distance=20mm, bestand/.append style={minimum width=11mm}]
+    \node[bestand] (c) {main.c};
+    \node[bestand, right=of c] (i) {main.i};
+    \node[bestand, right=of i] (s) {main.s};
+    \node[bestand, right=of s] (o) {main.o};
+    \node[bestand, right=of o, fill=kuldonker, text=white] (e) {main};
+    \foreach \a/\b/\t/\f in {c/i/preprocessor/-E, i/s/compiler/-S,
+                             s/o/assembler/-c, o/e/linker/} {
+      \draw[pijl] (\a) -- node[above, font=\scriptsize]{\t}
+                         node[below, font=\ttfamily\scriptsize, text=codeop]{\f} (\b);
+    }
+    \node[bestand, below=9mm of $(o)!0.5!(e)$, minimum width=26mm, font=\scriptsize]
+      (lib) {libc + andere libraries};
+    \draw[pijl] (lib) -- ($(o)!0.5!(e)$);
+    \node[uitleg, below=1mm of c]  {broncode};
+    \node[uitleg, below=1mm of i]  {nog steeds C};
+    \node[uitleg, below=1mm of s]  {assembly};
+    \node[uitleg, below=1mm of o]  {objectcode};
+    \node[uitleg, below=1mm of e]  {uitvoerbaar};
+  \end{tikzpicture}
+  \vspace{6mm}
+
+  \small Met \ct{gcc} kan je na elke stap stoppen adhv een flag.
+\end{frame}
+
+\begin{frame}{Wat doet elke stap?}
+  \centering\small
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.6\textwidth}l@{}}
+    \toprule
+    \textbf{Stap} & \textbf{Wat?} & \textbf{Resultaat} \\
+    \midrule
+    Preprocessor & \ct{\#include} inplakken, \ct{\#define}-macro's vervangen, \ct{\#ifdef} & \ct{main.i} \\
+    Compiler     & syntax- en typecontrole, optimaliseren, vertalen naar assembly (via een IR\footnotemark) & \ct{main.s} \\
+    Assembler    & assembly $\rightarrow$ machinecode; adressen van externe functies nog open & \ct{main.o} \\
+    Linker       & \ct{.o}-bestanden en libraries\footnotemark koppelen, open adressen invullen & \ct{main} \\
+    \bottomrule
+  \end{tabular}
+  \footnotetext[1]{\emph{intermediate representation}: tussenvorm tussen C en assembly.}
+  \footnotetext[2]{Libraries: statisch (\ct{.a}) of gedeeld (\ct{.so}, op Windows \ct{.dll}).}
+\end{frame}
+
+% ================================================================
+\section{Het C-geheugenmodel}
+% ================================================================
+
+\newcommand{\memseg}[4]{%
+  \filldraw[fill=#4, draw=kuldonker] (0,#1) rectangle (3.4,#2);
+  \node[font=\footnotesize] at (1.7,{(#1+#2)/2}) {#3};}
+
+\begin{frame}{Het geheugen van een C-programma}
+  \centering
+  \begin{tikzpicture}[y=1cm]
+    \memseg{0}{0.7}{Text (code)}{kuldonker!20}
+    \memseg{0.7}{1.3}{Ge\"initialiseerde data}{kulblauw!25}
+    \memseg{1.3}{1.9}{BSS}{kulblauw!25}
+    \memseg{1.9}{2.6}{Heap}{orange!30}
+    \filldraw[fill=white, draw=kuldonker, dashed] (0,2.6) rectangle (3.4,4.4);
+    \node[font=\scriptsize, text=codecomment] at (1.7,3.5) {vrije ruimte};
+    \draw[pijl] (1.7,2.65) -- (1.7,3.2);
+    \draw[pijl] (1.7,4.35) -- (1.7,3.8);
+    \memseg{4.4}{5.1}{Stack}{codestring!25}
+    \memseg{5.1}{5.6}{\scriptsize argv, omgeving}{white}
+    % adressen
+    \node[uitleg, anchor=east] at (-0.2,5.5) {hoge adressen};
+    \node[uitleg, anchor=east] at (-0.2,0.1) {lage adressen};
+    \draw[pijl] (-0.9,0.4) -- (-0.9,5.2);
+    % uitleg rechts
+    \begin{scope}[decoration={brace, amplitude=4pt}]
+      \draw[decorate, kuldonker] (3.55,1.3) -- (3.55,0)
+        node[midway, right=5pt, uitleg] {uit de executeable ingeladen\\
+          \ct{int x = 100;} (globaal)};
+      \draw[decorate, kuldonker] (3.55,1.9) -- (3.55,1.3)
+        node[midway, right=5pt, uitleg] {bij opstart op 0 gezet:
+          \ct{int y;} (globaal)};
+      \draw[decorate, kuldonker] (3.55,2.6) -- (3.55,1.9)
+        node[midway, right=5pt, uitleg] {\ct{malloc} / \ct{free}, groeit omhoog};
+      \draw[decorate, kuldonker] (3.55,5.1) -- (3.55,4.4)
+        node[midway, right=5pt, uitleg] {lokale variabelen, functie-oproepen,
+          groeit omlaag};
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}
+
+  \begin{frame}[fragile]{Pointers}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{C}
+\begin{lstlisting}
+int x = 42;
+int *ptr = &x;  // adres van x
+
+printf("%d\n", *ptr); // 42
+
+*ptr = 100;     // x aanpassen
+printf("%d\n", x);    // 100
+\end{lstlisting}
+      \begin{itemize}\small
+        \item \code{&x}: het \alert{adres} van \code{x}
+        \item \code{*ptr}: de \alert{waarde} op dat adres (dereferencen)
+        \item \code{int *} = ``pointer naar een \code{int}''
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Python}
+\begin{lstlisting}[style=py]
+x = 42
+y = x       # zelfde object
+y = 100     # y wijst naar
+            # een nieuw object
+print(x)    # 42
+\end{lstlisting}
+      \begin{itemize}\small
+        \item Geen expliciete pointers
+        \item Elke variabele is een referentie naar een object
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Pointers in het geheugen}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+\begin{lstlisting}
+int num = 20;
+int *ptr = &num;
+int **dptr = &ptr;
+\end{lstlisting}
+      \small
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Expressie} & \textbf{Waarde} \\
+        \midrule
+        \ct{num}, \ct{*ptr}, \ct{**dptr} & \ct{20} \\
+        \ct{\&num}, \ct{ptr}, \ct{*dptr} & \ct{0x1000} \\
+        \ct{\&ptr}, \ct{dptr}            & \ct{0x1008} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \node[cel, minimum width=18mm] (d) {0x1008};
+        \node[cel, minimum width=18mm, right=13mm of d] (p) {0x1000};
+        \node[cel, minimum width=18mm, right=13mm of p, fill=orange!25] (n) {20};
+        \foreach \x/\nm/\ad in {d/dptr/0x1010, p/ptr/0x1008, n/num/0x1000} {
+          \node[above=1mm of \x, font=\ttfamily\small\bfseries, text=kuldonker] {\nm};
+          \node[below=1mm of \x, uitleg, font=\ttfamily\scriptsize] {@ \ad};
+        }
+        \draw[pijl] (d) -- (p);
+        \draw[pijl] (p) -- (n);
+        \node[below=9mm of p, uitleg, align=center] {
+          elke doos = een stuk geheugen;\\
+          een pointer bevat het \alert{adres} van een andere doos};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Text, data en BSS}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Text segment}
+      \begin{itemize}\small
+        \item De instructies van je programma
+        \item \alert{Read-only}: schrijven $\rightarrow$ segfault
+        \item String literals in een read-only stuk ernaast
+      \end{itemize}
+      \vspace{2mm}
+      \textbf{Data en BSS}
+      \begin{itemize}\small
+        \item Globale en \code{static} variabelen
+        \item Bestaan \alert{het hele programma} lang
+        \item Geen startwaarde $\rightarrow$ BSS, automatisch \code{0}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+int teller = 100;   // data
+int totaal;         // BSS: 0
+
+void tel(void) {
+    // static: houdt waarde bij
+    // tussen oproepen (BSS)
+    static int n;
+    n++;
+}
+
+char *s = "hallo";
+s[0] = 'H';  // crash: read-only!
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{De stack}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Elke functie-oproep krijgt een \alert{stack frame}:
+              parameters, lokale variabelen, terugkeeradres
+        \item \alert{Automatisch}: bij \code{return} verdwijnt het frame
+              \\$\rightarrow$ pointers ernaar worden ongeldig!
+        \item Alloceren = stack pointer verschuiven
+        \item Grootte moet bij compileren gekend zijn
+        \item Beperkt (typisch 8\,MB op Linux): oneindige recursie of
+              enorme lokale arrays $\rightarrow$ \emph{stack overflow}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+int kwadraat(int x) {
+    int y = x * x;
+    return y;
+}
+int main(void) {
+    int a = 4;
+    int b = kwadraat(a);
+}
+\end{lstlisting}
+      \centering
+      \begin{tikzpicture}[every node/.style={font=\ttfamily\scriptsize},
+                          cel/.append style={minimum height=5mm}]
+        \node[cel, minimum width=30mm, fill=codestring!20] (m1) {a = 4};
+        \node[cel, minimum width=30mm, fill=codestring!20, below=0pt of m1] (m2) {b = ?};
+        \node[cel, minimum width=30mm, below=0pt of m2] (k1) {x = 4};
+        \node[cel, minimum width=30mm, below=0pt of k1] (k2) {y = 16};
+        \draw[decorate, decoration={brace, amplitude=3pt}, kuldonker]
+          (m1.north east) -- (m2.south east) node[midway, right=4pt, uitleg] {\ct{main}};
+        \draw[decorate, decoration={brace, amplitude=3pt}, kuldonker]
+          (k1.north east) -- (k2.south east) node[midway, right=4pt, uitleg] {\ct{kwadraat}};
+        \draw[pijl] ([xshift=-4mm]m1.north west) -- ([xshift=-4mm]k2.south west)
+          node[midway, left, uitleg, font=\scriptsize\sffamily] {groeit};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{De heap}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Geheugen dat je \alert{zelf} aanvraagt en vrijgeeft:
+              \code{malloc}, \code{calloc} (op 0 gezet), \code{realloc}
+              (groter/kleiner), \code{free}
+        \item Leeft tot \code{free}, los van functie-oproepen
+        \item Grootte mag pas bij uitvoeren gekend zijn
+        \item \code{malloc} kan \code{NULL} teruggeven: \alert{altijd checken}
+        \item Vergeten \code{free} = \emph{memory leak}
+      \end{itemize}
+      \begin{block}{Ownership}
+        \footnotesize Wie alloceert, is eigenaar en geeft vrij, of spreekt duidelijk
+        af wie dat overneemt.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+int *make_arr(size_t n) {
+    int *rij = malloc(n * sizeof *rij);
+    if (rij == NULL)
+        return NULL;
+    for (size_t i = 0; i < n; i++)
+        rij[i] = 0;
+    return rij;
+}
+
+int *r = make_arr(5);
+// ... r gebruiken ...
+free(r);
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stack, heap en data naast elkaar}
+  \centering\footnotesize
+  \begin{tabular}{@{}l>{\centering}p{0.22\textwidth}>{\centering}p{0.22\textwidth}>{\centering\arraybackslash}p{0.22\textwidth}@{}}
+    \toprule
+                       & \textbf{Stack} & \textbf{Heap} & \textbf{Data / BSS} \\
+    \midrule
+    Wat staat er?      & lokale variabelen, parameters & \ct{malloc}-geheugen & globale en \ct{static} variabelen \\
+    Wie beheert het?   & automatisch     & \leavevmode\alert{jij}    & automatisch \\
+    Levensduur         & tot de functie stopt & tot \ct{free} & hele programma \\
+    Grootte gekend     & bij compileren  & bij uitvoeren  & bij compileren \\
+    Kost van alloceren & bijna niets (stack pointer verschuiven) & \ct{malloc} zoekt een vrij blok: trager & niets (bij opstart) \\
+    Typische fout      & dangling pointer & leak, use after free & --- \\
+    \bottomrule
+  \end{tabular}
+  \vspace{5mm}
+ 
+  \begin{block}{Terminologie}
+    \small De C-standaard spreekt van \alert{automatisch} (stack), \alert{statisch}
+    (data/BSS) en \alert{dynamisch} (heap) geheugen.
+  \end{block}
+  \vspace{1mm}
+  {\footnotesize\raggedright Een variabele \alert{gebruiken} is overal even snel: het is allemaal
+  gewoon RAM. Wat telt, is of de data in de cache zit.\par}
+\end{frame}
+  
+\begin{frame}[fragile]{Oefening: waar staat wat?}
+  \begin{columns}[T]
+    \begin{column}{0.7\textwidth}
+\begin{lstlisting}
+int aantal = 3;           // <@\only<1>{?}\only<2->{\alert{\textbf{data}}}@>
+char buffer[256];         // <@\only<1>{?}\only<2->{\alert{\textbf{BSS}}}@>
+
+int main(void) {
+    int x = 5;            // <@\only<1>{?}\only<2->{\alert{\textbf{stack}}}@>
+    static int k;         // <@\only<1>{?}\only<2->{\alert{\textbf{BSS}}}@>
+    char *s = "hallo";
+        // <@\only<1>{s: ?, "hallo": ?}\only<2->{\alert{\textbf{s: stack, "hallo": read-only}}}@>
+    int *p = malloc(sizeof *p);
+        // <@\only<1>{p: ?, *p: ?}\only<2->{\alert{\textbf{p: stack, *p: heap}}}@>
+    free(p);
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.26\textwidth}
+      \small
+      Kies uit:
+      \begin{itemize}
+        \item text
+        \item data
+        \item BSS
+        \item heap
+        \item stack
+      \end{itemize}
+      \onslide<2->{\vspace{2mm}\alert{Let op:} een pointer en de data waarnaar hij
+        wijst, staan vaak op een \emph{andere} plaats.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Valkuilen}
+  \centering\footnotesize
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.5\textwidth}l@{}}
+    \toprule
+    \textbf{Fout} & \textbf{Wat?} & \textbf{Gevolg} \\
+    \midrule
+    Dangling pointer & pointer naar een lokale variabele die niet meer bestaat & rommel lezen \\
+    Use after free   & geheugen gebruiken na \ct{free}                 & corruptie, crash, rommel lezen \\
+    Double free      & twee keer \ct{free} op dezelfde pointer         & crash \\
+    Memory leak      & \ct{malloc} zonder \ct{free}                    & geheugen raakt op \\
+    Buffer overflow  & voorbij het einde van een array schrijven       & corruptie, \alert{security-lek} \\
+    Stack overflow   & te diepe recursie, te grote lokale arrays       & crash \\
+    NULL-dereference & \ct{*p} terwijl \ct{p == NULL}                  & segfault \\
+    \bottomrule
+  \end{tabular}
+  \vspace{5mm}
+
+  \begin{alertblock}{Segmentation fault}
+    \small Je raakt geheugen aan dat niet van jou is. Maar: \alert{niet elke fout
+    crasht meteen}. Vaak lijkt alles te werken, tot het veel later misgaat.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Valkuilen in code}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Dangling pointer}
+\begin{lstlisting}
+int *p;
+{
+    int x = 5;
+    p = &x;
+}
+// x bestaat niet meer:
+// *p is ongeldig!
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Use after free en double free}
+\begin{lstlisting}
+int *q = malloc(sizeof *q);
+*q = 7;
+free(q);
+printf("%d\n", *q); // use after free
+free(q);            // double free
+
+// gewoonte: na free op NULL zetten
+q = NULL;
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================
+\section{C-syntax}
+% ================================================================
+
+\begin{frame}[fragile]{Structuur van een programma}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{C}
+\begin{lstlisting}
+#include <stdio.h>
+
+int main(void) {
+    printf("Hello, world!\n");
+    return 0;
+}
+\end{lstlisting}
+      \begin{itemize}\small
+        \item \code{#include}: header met declaraties (hier \code{printf})
+        \item Uitvoering start altijd in \code{main}
+        \item \code{return 0} = succes, teruggegeven aan het OS
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Python}
+\begin{lstlisting}[style=py]
+print("Hello, world!")
+\end{lstlisting}
+      \begin{itemize}\small
+        \item Top-level code wordt meteen uitgevoerd
+        \item Geen \ct{;} of \ct{\{\}}: indentatie bepaalt de blokken
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Types}
+  \centering\footnotesize\renewcommand{\arraystretch}{1.05}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Type} & \textbf{Typische grootte (64-bit)} & \textbf{\ct{printf}} & \textbf{Voorbeeld} \\
+    \midrule
+    \ct{char}          & 1 byte  & \ct{\%c}   & \ct{'A'} \\
+    \ct{int}           & 4 bytes & \ct{\%d}   & \ct{42} \\
+    \ct{unsigned int}  & 4 bytes & \ct{\%u}   & \ct{42u} \\
+    \ct{long}          & 8 bytes (Linux), 4 (Windows) & \ct{\%ld} & \ct{42L} \\
+    \ct{long long}     & 8 bytes & \ct{\%lld} & \ct{42LL} \\
+    \ct{float}         & 4 bytes & \ct{\%f}   & \ct{3.14f} \\
+    \ct{double}        & 8 bytes & \ct{\%f}   & \ct{3.14} \\
+    \ct{size\_t}       & 8 bytes & \ct{\%zu}  & \ct{sizeof x} \\
+    pointer (\ct{int *}) & 8 bytes & \ct{\%p} & \ct{\&x} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2mm}
+
+  \raggedright\footnotesize
+  \begin{itemize}
+    \item De standaard legt enkel minimumgroottes vast: gebruik \ct{sizeof}, of
+          \ct{<stdint.h>} (\ct{int32\_t}, \ct{uint8\_t}) voor een exacte breedte
+    \item \ct{'A'} is \'e\'en teken (een getal!), \ct{"A"} een string van 2 bytes;
+          \ct{bool} via \ct{<stdbool.h>}
+    \item Python's \ct{int} is onbegrensd; Python's \ct{float} is C's \ct{double}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{C geeft altijd een kopie mee}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Werkt niet}
+\begin{lstlisting}
+void swap(int a, int b) {
+    int tmp = a;
+    a = b;       // past enkel de
+    b = tmp;     // kopie aan
+}
+
+int x = 1, y = 2;
+swap(x, y);      // x = 1, y = 2
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Werkt wel}
+\begin{lstlisting}
+void swap(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;     // past de originele
+    *b = tmp;    // variabelen aan
+}
+
+int x = 1, y = 2;
+swap(&x, &y);    // x = 2, y = 1
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \begin{block}{Pass by value / waardesemantiek}
+    \small Een functie krijgt altijd een \alert{kopie} van de argumenten, ook van
+    structs. Wil je iets aanpassen, geef dan een pointer mee.
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Arrays en pointers}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}
+int rij[4] = {10, 20, 30, 40};
+int *p = rij;   // = &rij[0]
+
+rij[2]          // 30
+*(rij + 2)      // 30: zelfde ding
+p[2]            // 30
+
+sizeof rij      // 16: hele array
+sizeof p        // 8: een pointer
+
+void print_rij(const int *rij, size_t n);
+print_rij(rij, 4);  // lengte apart!
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item Een array \alert{decayt} naar een pointer naar het eerste element
+              zodra je hem gebruikt
+        \item Indexeren is pointer-rekenen:
+              \code{a[i]} is \code{*(a + i)}
+        \item Een array kent zijn eigen lengte niet
+        \item In een functie is een array-parameter gewoon een pointer
+              \\$\rightarrow$ \code{sizeof} werkt daar niet meer
+        \item Geen bounds check!
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{De ++ operator en pointer-rekenen}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \textbf{Op getallen}
+\begin{lstlisting}
+int a = 5;
+a++;            // a = a + 1: 6
+
+int b = a++;    // b = 6, dan a = 7
+int c = ++a;    // a = 8, dan c = 8
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \textbf{Op pointers}
+\begin{lstlisting}
+int arr[5] = {5, 4, 3, 2, 1};
+int *p = arr;   // wijst naar arr[0]
+p++;            // nu naar arr[1]
+printf("%d\n", *p);   // 4
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \centering
+  \begin{tikzpicture}
+    \foreach \v [count=\i from 0] in {5,4,3,2,1} {
+      \node[cel, minimum width=12mm] (a\i) at (\i*1.2,0) {\v};
+      \pgfmathtruncatemacro{\ad}{100+4*\i}
+      \node[below=0.5mm of a\i, font=\ttfamily\tiny, text=codecomment] {0x\ad};
+    }
+    \draw[pijl] (0,1.1) node[above, font=\ttfamily\scriptsize] {p} -- (a0.north);
+    \draw[pijl, codeop] (1.2,1.1) node[above, font=\ttfamily\scriptsize] {p + 1} -- (a1.north);
+    \draw[decorate, decoration={brace, mirror, amplitude=3pt}, kuldonker]
+      ([yshift=-4mm]a0.south west) -- ([yshift=-4mm]a0.south east)
+      node[midway, below=3pt, uitleg] {\ct{sizeof(int)} = 4 bytes};
+    \node[uitleg, anchor=west, text width=55mm] at (6.2,0.1)
+      {\ct{p + 1} schuift \'e\'en \alert{element} op, dus 4 bytes,
+       niet \'e\'en byte. De compiler vermenigvuldigt met het type.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[fragile]{Dynamisch geheugen: malloc en free}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \textbf{C}
+\begin{lstlisting}
+#include <stdlib.h>
+
+int main(void) {
+    int rij[5] = {1, 2, 3, 4, 5}; // stack
+
+    size_t n = 5;
+    int *dyn = malloc(n * sizeof *dyn);
+    if (dyn == NULL)
+        return 1;
+    for (size_t i = 0; i < n; i++) // 0..n-1
+        dyn[i] = (int)i + 1;
+
+    free(dyn);   // niet vergeten
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \textbf{Python}
+\begin{lstlisting}[style=py]
+arr = [1, 2, 3, 4, 5]
+arr.append(10)  # groeit vanzelf
+# garbage collector ruimt op
+\end{lstlisting}
+      \begin{itemize}\small
+        \item \code{sizeof *dyn} i.p.v.\ \code{sizeof(int)}: blijft juist als
+              het type verandert
+        \item Indexen gaan van \code{0} tot \code{n - 1}
+        \item Een C-array groeit niet vanzelf: zie volgende slide
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Een array laten groeien: realloc}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}
+size_t len = 0, cap = 4;
+int *v = malloc(cap * sizeof *v);
+if (v == NULL) return 1;
+
+// x toevoegen, zoals append:
+if (len == cap) {
+    cap *= 2;
+    int *tmp = realloc(v, cap * sizeof *v);
+    if (tmp == NULL) {
+        free(v);
+        return 1;
+    }
+    v = tmp;
+}
+v[len++] = x;
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\small
+        \item \code{realloc} kan het blok \alert{verplaatsen}: oude pointers
+              naar \code{v} worden ongeldig
+        \item Nooit \code{v = realloc(v, ...)}: als dat \code{NULL} geeft, ben je
+              \code{v} kwijt (leak)
+        \item Capaciteit verdubbelen: gemiddeld weinig kopieerwerk per toevoeging
+              \\(zo werkt Python's \code{list} ook)
+        \item Hou \code{len} en \code{cap} samen bij, bv.\ in een struct
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Strings}
+  \centering
+  \begin{tikzpicture}
+    \foreach \c [count=\i from 0] in {'H','a','l','l','o'} {
+      \node[cel] (s\i) at (\i*0.9,0) {\c};
+      \node[below=0.5mm of s\i, font=\ttfamily\tiny, text=codecomment] {\i};
+    }
+    \node[cel, fill=orange!35] (s5) at (4.5,0) {'\textbackslash 0'};
+    \node[below=0.5mm of s5, font=\ttfamily\tiny, text=codecomment] {5};
+    \node[uitleg, anchor=west] at (5.2,0) {een string = \ct{char}-array die eindigt
+      op \ct{'\textbackslash 0'}};
+  \end{tikzpicture}
+  \raggedright
+\begin{lstlisting}
+#include <string.h>
+
+char s[] = "Hallo";                        // 6 bytes: 5 letters + '\0'
+printf("%zu %zu\n", strlen(s), sizeof s);  // 5 6
+
+char *naam = malloc(strlen("Alice") + 1);  // +1 voor '\0'!
+if (naam != NULL) {
+    strcpy(naam, "Alice");
+    printf("%s %s!\n", s, naam);           // Hallo Alice!
+    free(naam);
+}
+\end{lstlisting}
+  \small Vergeet je de \ct{'\textbackslash 0'}, dan leest elke stringfunctie
+  door tot ze toevallig een 0-byte zien.
+\end{frame}
+
+\begin{frame}{Nuttige stringfuncties (\texttt{<string.h>})}
+  \centering\footnotesize
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.6\textwidth}@{}}
+    \toprule
+    \textbf{Functie} & \textbf{Wat?} \\
+    \midrule
+    \ct{strlen(s)}           & lengte \alert{zonder} de \ct{'\textbackslash 0'} \\
+    \ct{strcmp(a, b)}        & \ct{0} als gelijk, \ct{< 0} of \ct{> 0} voor de volgorde.
+                               \alert{Nooit} \ct{a == b}! \\
+    \ct{strcpy(dst, src)}    & kopieert \ct{src} incl.\ \ct{'\textbackslash 0'};
+                               \ct{dst} moet groot genoeg zijn \\
+    \ct{strncpy(dst, src, n)} & max.\ \ct{n} tekens; zet \alert{geen}
+                               \ct{'\textbackslash 0'} als \ct{src} te lang is \\
+    \ct{strcat(dst, src)}    & \ct{src} achteraan \ct{dst} plakken
+                               (\ct{strncat}: max.\ \ct{n} tekens) \\
+    \ct{strchr(s, c)}        & pointer naar het eerste teken \ct{c}, of \ct{NULL} \\
+    \ct{strstr(s, sub)}      & pointer naar het eerste voorkomen van \ct{sub}, of \ct{NULL} \\
+    \ct{snprintf(buf, n, fmt, ...)} & veilig formatteren in een buffer van \ct{n} bytes \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+
+  \begin{itemize}\small
+    \item Parameters zijn \ct{const char *}: de functie past de string niet aan
+    \item Index uit een pointer halen: \ct{strchr(s, 'l') - s} geeft \ct{2} voor \ct{"Hallo"}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Structs}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+\begin{lstlisting}
+typedef struct {
+    int x;
+    int y;
+} point_t;
+
+typedef struct {
+    point_t begin;
+    point_t eind;
+} lijn_t;
+
+// verwijst naar zichzelf:
+// naam na struct nodig
+typedef struct node {
+    int value;
+    struct node *next;
+} node_t;
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\small
+        \item Groepeert verschillende waarden in \'e\'en geheel (\emph{velden})
+        \item \code{typedef} geeft het type een korte naam\\
+              {\footnotesize zonder: \code{struct point p;} schrijven}
+        \item Veld via \code{.} (struct) of \code{->} (pointer naar struct)
+        \item \code{p->x} is hetzelfde als \code{(*p).x}
+        \item Kan genest worden en in arrays staan
+        \item Doorgeven aan een functie maakt een \alert{kopie}: grote structs
+              geef je mee als pointer
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Structs: voorbeeld}
+\begin{lstlisting}
+point_t p1 = {10, 20};              // stack, met initializer
+point_t p2 = {.x = 5, .y = 15};     // designated initializer
+
+point_t *p3 = malloc(sizeof *p3);   // heap
+if (p3 == NULL)
+    return 1;
+p3->x = 12;                         // zelfde als (*p3).x = 12
+p3->y = 6;
+
+printf("p1 = (%d, %d)\n", p1.x, p1.y);
+printf("p3 = (%d, %d)\n", p3->x, p3->y);
+free(p3);
+
+lijn_t l = {p1, p2};
+printf("begin.x = %d\n", l.begin.x);  // 10
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Gelinkte lijst}
+  \centering
+  \begin{tikzpicture}[node distance=0pt]
+    \node[font=\ttfamily\small, text=kuldonker] (h) {head};
+    \foreach \v/\n [count=\i] in {3/a, 2/b, 1/c} {
+      \ifnum\i=1
+        \node[cel, minimum width=9mm, right=10mm of h] (\n v) {\v};
+      \else
+        \node[cel, minimum width=9mm, right=10mm of prev] (\n v) {\v};
+      \fi
+      \node[cel, minimum width=7mm, right=of \n v] (\n p) {};
+      \fill[kuldonker] (\n p.center) circle (1.2pt);
+      \coordinate (prev) at (\n p.east);
+    }
+    \node[font=\ttfamily\small, text=codecomment, right=10mm of cp] (null) {NULL};
+    \draw[pijl] (h) -- (av);
+    \draw[pijl] (ap.center) -- (bv);
+    \draw[pijl] (bp.center) -- (cv);
+    \draw[pijl] (cp.center) -- (null);
+  \end{tikzpicture}
+  \vspace{2mm}
+  \raggedright
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+node_t *push(node_t *head, int value) {
+    node_t *n = malloc(sizeof *n);
+    if (n == NULL) exit(EXIT_FAILURE);
+    n->value = value;
+    n->next = head;
+    return n;         // nieuwe head
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+void free_list(node_t *head) {
+    while (head != NULL) {
+        // eerst next bewaren, dan free
+        node_t *next = head->next;
+        free(head);
+        head = next;
+    }
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Undefined behavior}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+\begin{lstlisting}
+int arr[3] = {10, 20, 30};
+arr[3] = 40;  // index 3 bestaat niet!
+printf("%d\n", arr[3]);
+\end{lstlisting}
+      \small Andere voorbeelden van UB:
+      \begin{itemize}\footnotesize
+        \item een niet-ge\"initialiseerde variabele lezen
+        \item \code{NULL} of een vrijgegeven pointer dereferencen
+        \item overflow van een \code{signed int}
+        \item twee keer \code{free}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \small
+      De C-standaard zegt \alert{niets} over wat er dan gebeurt:
+      \begin{itemize}\footnotesize
+        \item andere variabelen worden overschreven
+        \item het programma crasht (\ct{core dumped})
+        \item het lijkt te werken, maar gaat later mis
+        \item het werkt met \ct{-O0} maar niet met \ct{-O2}
+      \end{itemize}
+      \begin{alertblock}{Waarom zo streng?}
+        \footnotesize De compiler mag ervan uitgaan dat UB \emph{nooit} gebeurt,
+        en optimaliseert op basis daarvan. Code die op UB steunt, kan dus
+        letterlijk verdwijnen.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Wat loopt er fout? (1)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+char *greet(void) {
+    char buf[32];
+    snprintf(buf, sizeof buf, "Hallo!");
+    return buf;
+}
+\end{lstlisting}
+      \onslide<2->{\small\alert{\textbf{Dangling pointer.}} \ct{buf} staat op de
+        stack van \ct{greet} en verdwijnt bij \ct{return}.
+        Oplossing: \ct{malloc}, of de caller geeft een buffer mee.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+char antwoord[16];
+scanf("%15s", antwoord);
+if (antwoord == "ja")
+    printf("Akkoord!\n");
+\end{lstlisting}
+      \onslide<3->{\small\alert{\textbf{Pointers vergeleken, geen tekst.}}
+        \ct{==} vergelijkt twee adressen en is hier nooit waar.
+        Gebruik \ct{strcmp(antwoord, "ja") == 0}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Wat loopt er fout? (2)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+char *copy(const char *s) {
+    char *k = malloc(strlen(s));
+    if (k != NULL)
+        strcpy(k, s);
+    return k;
+}
+\end{lstlisting}
+      \onslide<2->{\small\alert{\textbf{E\'en byte te weinig.}} \ct{strcpy}
+        schrijft ook de \ct{'\textbackslash 0'}: \ct{malloc(strlen(s) + 1)}.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+\begin{lstlisting}
+int sum(const int *rij, int n) {
+    int totaal;
+    for (int i = 0; i <= n; i++)
+        totaal += rij[i];
+    return totaal;
+}
+\end{lstlisting}
+      \onslide<3->{\small\alert{\textbf{Twee fouten.}} \ct{totaal} heeft geen
+        startwaarde (\ct{= 0}), en \ct{i <= n} leest \'e\'en element te ver
+        (\ct{i < n}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================
+\section{GCC}
+% ================================================================
+
+\begin{frame}{Wat is GCC?}
+  \begin{itemize}
+    \item \alert{GNU Compiler Collection}: compiler voor C, C++ en meer
+    \item Zet \ct{.c}-bestanden om naar een uitvoerbaar programma
+    \item Is een \emph{driver}: roept preprocessor, compiler, assembler en
+          linker na elkaar op
+    \item Kan ook: warnings geven, optimaliseren, sanitizers inbouwen, \dots
+    \item Alternatief: \alert{Clang} (standaard op macOS), met bijna dezelfde flags
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Compileren}
+\begin{lstlisting}[style=term]
+$ gcc main.c -o main        # compileren en linken in een stap
+$ ./main                    # uitvoeren
+$ echo $?                   # exitcode van main (0 = succes)
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \ct{-o main} kiest de naam van het resultaat (zonder: \ct{a.out})
+  \end{itemize}
+  \vspace{2mm}
+  \textbf{Stap voor stap}
+\begin{lstlisting}[style=term]
+$ gcc -E main.c -o main.i   # enkel preprocessen
+$ gcc -S main.c -o main.s   # tot assembly
+$ gcc -c main.c -o main.o   # tot objectcode
+$ gcc main.o -o main        # linken
+\end{lstlisting}
+  \small Handig om te zien wat elke fase doet, bv.\ wat \ct{\#include} inplakt.
+\end{frame}
+
+\begin{frame}[fragile]{Meerdere bestanden en headers}
+  \lstset{basicstyle=\ttfamily\scriptsize, aboveskip=2pt, belowskip=2pt}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \ct{lijst.h}
+\begin{lstlisting}
+#ifndef LIJST_H
+#define LIJST_H
+
+typedef struct node {
+    int value;
+    struct node *next;
+} node_t;
+
+node_t *push(node_t *h, int v);
+void free_list(node_t *h);
+
+#endif
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \ct{lijst.c}
+\begin{lstlisting}
+#include <stdlib.h>
+#include "lijst.h"
+
+node_t *push(node_t *h,
+              int v) {
+    // ...
+}
+
+void free_list(node_t *h) {
+    // ...
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \ct{main.c}
+\begin{lstlisting}
+#include "lijst.h"
+
+int main(void) {
+    node_t *l = NULL;
+    l = push(l, 1);
+    free_list(l);
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\begin{lstlisting}[style=term]
+$ gcc main.c lijst.c -o main
+\end{lstlisting}
+  \footnotesize Header = \alert{declaraties} (wat bestaat er), \ct{.c} = \alert{implementatie}.
+  \ct{\#ifndef}-guard: header maar \'e\'en keer inplakken.
+  \ct{<...>} zoekt in systeemmappen, \ct{"..."} eerst naast je bestand.
+\end{frame}
+
+\begin{frame}[fragile]{Warnings}
+\begin{lstlisting}[style=term]
+$ gcc -Wall -Wextra -Wpedantic -Werror main.c -o main
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \ct{-Wall}: de belangrijkste warnings, bv.
+          \begin{itemize}\footnotesize
+            \item ongebruikte of niet-ge\"initialiseerde variabelen
+            \item ontbrekende \ct{return}, foute \ct{printf}-formaten, use after free
+          \end{itemize}
+    \item \ct{-Wextra}: nog meer, bv.\ ongebruikte parameters, signed/unsigned vergelijkingen
+    \item \ct{-Wpedantic}: waarschuwt voor GCC-extensies die niet in de C-standaard staan
+    \item \ct{-Werror}: elke warning wordt een error (verplicht je om ze op te lossen)
+  \end{itemize}
+  \begin{block}{Vuistregel}
+    \small Een warning is bijna altijd een bug die nog moet gebeuren.
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Warnings: zonder flags zie je niets}
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+\begin{lstlisting}
+#include <stdio.h>
+
+int sign(int x) {
+    if (x > 0) return 1;
+    if (x < 0) return -1;
+}
+
+int main(void) {
+    int n;
+    printf("%d\n", sign(n));
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+\begin{lstlisting}[style=term]
+$ gcc warn.c -o warn
+$                       # geen enkele melding!
+$ gcc -Wall -Wextra warn.c -o warn
+warn.c: In function 'sign':
+warn.c:6:1: warning: control reaches end
+  of non-void function [-Wreturn-type]
+    6 | }
+      | ^
+warn.c: In function 'main':
+warn.c:10:5: warning: 'n' is used
+  uninitialized [-Wuninitialized]
+   10 |     printf("%d\n", teken(n));
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \small Lees de \alert{eerste} melding eerst: latere meldingen zijn vaak gevolgen ervan.
+\end{frame}
+
+\begin{frame}[fragile]{Optimalisaties}
+\begin{lstlisting}[style=term]
+$ gcc -O0 ...   # geen optimalisaties (debuggen)
+$ gcc -O1 ...   # basisoptimalisaties
+$ gcc -O2 ...   # goede standaard voor de eindversie
+$ gcc -O3 ...   # agressief
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \ct{-O0}: de machinecode volgt je broncode lijn per lijn, ideaal voor GDB
+    \item Optimaliseren maakt code sneller, maar compileren duurt langer en bij
+          \ct{-O3} kan de binary groter worden
+    \item Werkt je code met \ct{-O0} maar niet met \ct{-O2}?
+          Dan zit er bijna zeker \alert{undefined behavior} in
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Sanitizers: fouten vinden terwijl je programma draait}
+\begin{lstlisting}[style=term]
+$ gcc -g -fsanitize=address,undefined demo.c -o demo && ./demo
+==468==ERROR: AddressSanitizer: heap-use-after-free on address 0x502000000098
+READ of size 8 at 0x502000000098 thread T0
+    #0 in free_list demo.c:43
+    #1 in main demo.c:53
+freed by thread T0 here:
+    #0 in free
+    #1 in free_list demo.c:42
+previously allocated by thread T0 here:
+    #0 in malloc
+    #1 in push demo.c:19
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \ct{address}: out of bounds, use after free, double free, leaks
+    \item \ct{undefined}: o.a.\ signed overflow, foute shifts, \ct{NULL}-dereferences
+    \item Vindt fouten \alert{ook als het programma niet crasht}, met de juiste lijn
+    \item Programma wordt ${\sim}2\times$ trager: enkel tijdens het ontwikkelen
+    \item Alternatief zonder hercompileren: \ct{valgrind --leak-check=full ./demo}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Welke flags wanneer?}
+  \begin{block}{Tijdens het ontwikkelen en debuggen}
+\begin{lstlisting}[style=term]
+$ gcc -g -O0 -Wall -Wextra -fsanitize=address,undefined main.c -o main
+\end{lstlisting}
+  \end{block}
+  \begin{block}{Eindversie}
+\begin{lstlisting}[style=term]
+$ gcc -O2 -Wall -Wextra -Wpedantic main.c -o main
+\end{lstlisting}
+  \end{block}
+  \small Tip: zet dit in een \ct{Makefile} of een shell-alias, zodat je het
+  niet telkens moet typen.
+\end{frame}
+
+\begin{frame}[standout]
+  DEMO
+\end{frame}
+
+% ================================================================
+\section{GDB}
+% ================================================================
+
+\begin{frame}{Wat is GDB?}
+  \begin{itemize}
+    \item \alert{GNU Debugger}: bekijk je programma terwijl het draait
+    \item Pauzeer op elke lijn, bekijk variabelen, geheugen en de call stack
+    \item Vind de exacte lijn waar een segfault gebeurt
+  \end{itemize}
+  \vspace{3mm}
+  \begin{alertblock}{Waarom niet gewoon printf?}
+    \small \ct{printf}-output wordt gebufferd. Crasht je programma, dan gaat die
+    buffer verloren en zie je je laatste prints \alert{niet}. (\ct{fprintf(stderr, ...)} kan wel, die is niet gebufferd.)
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{GDB starten}
+  Compileer eerst een debug build:
+\begin{lstlisting}[style=term]
+$ gcc -g -O0 main.c -o main
+\end{lstlisting}
+  \begin{itemize}\small
+    \item \ct{-g}: debugsymbolen (namen van variabelen, lijnnummers)
+    \item \ct{-O0}: geen optimalisaties, anders ``verdwijnen'' variabelen en springt GDB rond
+  \end{itemize}
+  \vspace{2mm}
+  Start de debugger:
+\begin{lstlisting}[style=term]
+$ gdb ./main
+$ gdb --args ./main invoer.txt 5     # met argumenten
+(gdb) layout src                     # toon broncode mee (TUI)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Commando's: uitvoering besturen}
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Commando} & \textbf{Kort} & \textbf{Wat?} \\
+    \midrule
+    \ct{run}           & \ct{r} & start het programma \\
+    \ct{break main}    & \ct{b} & breakpoint op een functie \\
+    \ct{break demo.c:12} & \ct{b} & breakpoint op een lijn \\
+    \ct{next}          & \ct{n} & volgende lijn, \alert{over} functie-oproepen heen \\
+    \ct{step}          & \ct{s} & volgende lijn, \alert{in} functie-oproepen \\
+    \ct{finish}        & \ct{fin} & huidige functie afwerken, terug naar de caller \\
+    \ct{continue}      & \ct{c} & verder tot het volgende breakpoint \\
+    \ct{info breakpoints} & \ct{i b} & breakpoints oplijsten (\ct{delete n} om te wissen) \\
+    \ct{quit}          & \ct{q} & stoppen \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+
+  \small Een lege lijn (gewoon Enter) herhaalt het vorige commando.
+\end{frame}
+
+\begin{frame}{Commando's: inspecteren}
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Commando} & \textbf{Kort} & \textbf{Wat doet het?} \\
+    \midrule
+    \ct{print x}       & \ct{p} & waarde van een variabele of expressie \\
+    \ct{print *ptr}    & \ct{p} & dereference een pointer \\
+    \ct{print *rij@5}  & \ct{p} & de eerste 5 elementen van een (heap)array \\
+    \ct{ptype x}       &        & het type van \ct{x} \\
+    \ct{display x}     &        & \ct{x} tonen na elke stap \\
+    \ct{backtrace}     & \ct{bt} & de call stack: hoe ben ik hier geraakt? \\
+    \ct{frame 1}       & \ct{f 1} & naar een ander frame van de call stack \\
+    \ct{info locals}   & \ct{i lo} & alle lokale variabelen \\
+    \ct{info args}     &        & argumenten van de huidige functie \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}[fragile]{Een segfault debuggen}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}[style=term]
+$ gcc -g -O0 demo.c -o demo
+$ gdb ./demo
+(gdb) run
+Program received signal SIGSEGV, Segmentation fault.
+0x...525a in last (head=0x0) at demo.c:35
+35          while (cur->next != NULL)
+(gdb) bt
+#0  last (head=0x0) at demo.c:35
+#1  main () at demo.c:57
+(gdb) print cur
+$1 = (const node_t *) 0x0
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      \begin{enumerate}
+        \item Compileer met \ct{-g}
+        \item \ct{run} tot het crasht
+        \item GDB stopt \alert{op de lijn} van de crash
+        \item \ct{bt}: welke functie riep dit op?
+        \item \ct{frame n} + \ct{print}: inspecteer de toestand
+      \end{enumerate}
+      \vspace{2mm}
+      Hier: \ct{last} kreeg een lege lijst (\ct{head == NULL}), en
+      \ct{cur->next} dereferencet \ct{NULL}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Bugs die ``soms'' gebeuren}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Voorwaardelijke breakpoints}
+\begin{lstlisting}[style=term]
+(gdb) break 23 if i == 999
+(gdb) break push if value < 0
+\end{lstlisting}
+      \small Enkel stoppen als de voorwaarde waar is: handig in lussen die
+      pas na veel iteraties misgaan.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Watchpoints}
+\begin{lstlisting}[style=term]
+(gdb) watch x       # stop bij schrijven
+(gdb) watch *ptr    # waarde op ptr
+(gdb) rwatch x      # stop bij lezen
+(gdb) awatch x      # lezen of schrijven
+\end{lstlisting}
+      \small GDB stopt op de lijn die de waarde \alert{verandert}: perfect als
+      ``iets'' je data overschrijft.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Handige extra's}
+\begin{lstlisting}[style=term]
+(gdb) set print pretty on    # structs mooi uitgelijnd tonen
+(gdb) print *rij@len         # een heaparray van lengte len tonen
+(gdb) x/8xw ptr              # ruw geheugen: 8 woorden in hex vanaf ptr
+(gdb) disassemble            # assembly van de huidige functie
+(gdb) info registers         # CPU-registers
+\end{lstlisting}
+  \vspace{2mm}
+  \begin{block}{GDB of sanitizer?}
+    \small \alert{Sanitizer}: vertelt \emph{waar} een geheugenfout gebeurt, ook zonder crash.
+    \alert{GDB}: laat je de \emph{toestand} bekijken en stap voor stap volgen.
+    Gebruik ze samen.
+  \end{block}
+\end{frame}
+
+\begin{frame}[standout]
+  DEMO
+\end{frame}
+
+\begin{frame}[standout]
+  Vragen?
+\end{frame}
+
+
+% ================================================================
+\section{Examen December 2025}
+% ================================================================
+
+\begin{frame}{Examen December 2025}
+  Een voorbeeldopgave staat samen met de slides op GitHub:
+  \vspace{4mm}
+  \begin{center}
+    \large\url{https://github.com/informatica-kul-PAL/IW-2026-2027-C/}
+  \end{center}
+\end{frame}
+\end{document}

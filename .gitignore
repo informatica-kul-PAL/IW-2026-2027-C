@@ -1,0 +1,34 @@
+# Build directories at any depth
+build/
+
+# Compiler output
+*.o
+*.obj
+*.s
+*.S
+*.i
+*.ii
+*.d
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.dSYM/
+*.gcno
+*.gcda
+
+# Compiled demos
+demos/compiler/opt0
+demos/compiler/opt2
+demos/compiler/ub0
+demos/compiler/ub1
+demos/compiler/ub2
+demos/compiler/ubsan
+demos/compiler/warnings
+demos/gdb/studenten
+
+# Oplossing
+oplossing/
